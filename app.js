@@ -82,12 +82,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const isUnlocked = sessionStorage.getItem('arena_is_unlocked');
         const unlockedAt = sessionStorage.getItem('arena_unlocked_at');
         const now = Date.now();
-        const LOCK_TIMEOUT = 12 * 60 * 60 * 1000; // 12時間（自動ロック時間）
+        const LOCK_TIMEOUT = 24 * 60 * 60 * 1000; // 24時間（自動ロック時間）
 
         let isValidSession = false;
         if (isUnlocked === 'true' && unlockedAt) {
             const timeElapsed = now - parseInt(unlockedAt, 10);
-            if (timeElapsed < LOCK_TIMEOUT) {
+            if (Number.isFinite(timeElapsed) && timeElapsed >= 0 && timeElapsed < LOCK_TIMEOUT) {
                 isValidSession = true;
             }
         }
