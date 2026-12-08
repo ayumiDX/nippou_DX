@@ -554,7 +554,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sharedNoteInput.value = records.length ? readSharedNote(records[0]).text : '';
         sharedNoteInput.disabled = false;
         if (sharedNoteSave) sharedNoteSave.disabled = false;
-        if (sharedNoteStatus) sharedNoteStatus.textContent = '全スタッフに共有されます';
+        if (sharedNoteStatus) sharedNoteStatus.textContent = '';
     }
     if (sharedNoteInput) sharedNoteInput.addEventListener('input', () => {
         sharedNoteDirty = true;
@@ -576,7 +576,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!result || result.success !== true) throw new Error('保存に失敗しました');
             sharedNoteDirty = false;
             sessionStorage.removeItem(HOME_PREVIEW_KEY);
-            sharedNoteStatus.textContent = '保存しました（全スタッフに共有）';
+            sharedNoteStatus.textContent = '保存しました';
         } catch (_) {
             sharedNoteStatus.textContent = '保存できませんでした。入力内容を残しています。再度保存してください。';
         } finally {
