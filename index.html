@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&family=Orbitron:wght@500;700;900&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
-     <link rel="stylesheet" href="styles.css?v=20261126_1">
+     <link rel="stylesheet" href="styles.css?v=20261208_1">
 </head>
 <body>
     <!-- PC表示時にスマホサイズで中央配置するためのフレームコンテナ -->
@@ -117,6 +117,14 @@
                     
                     <!-- 【タブ1：ホーム】 -->
                     <section id="tab-home" class="tab-content active">
+                        <div class="section-container" id="shared-note-section">
+                            <div class="section-header"><span class="section-icon">📝</span><h2><label for="shared-note-input">Museお天気メモ</label></h2></div>
+                            <textarea id="shared-note-input" class="cyber-textarea" rows="4" maxlength="10000" placeholder="共有したい内容を入力してください" disabled></textarea>
+                            <div class="shared-note-footer">
+                                <span id="shared-note-status" role="status" aria-live="polite">読み込み中…</span>
+                                <button id="shared-note-save" type="button" class="cyber-btn cyan-theme" disabled>保存する</button>
+                            </div>
+                        </div>
 
                         <!-- 1. 伝達事項テキストエリア（重要ピン留め＆通常2段組） -->
                         <div class="section-container">
@@ -915,6 +923,6 @@
     </div>
     
     <script src="daily-improvement.js?v=20261006_1"></script>
-    <script src="app.js?v=20261130_1"></script>
+    <script src="app.js?v=20261208_1"></script>
 </body>
 </html>

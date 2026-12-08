@@ -530,7 +530,65 @@ document.addEventListener('DOMContentLoaded', () => {
         return age >= 0 && age < hours * 60 * 60 * 1000;
     }
 
+
+    // Shared note records use the existing authenticated memo API.
+    const SHARED_NOTE_PREFIX = '[ARENA_SHARED_NOTE_V1]';
+    const sharedNoteInput = document.getElementById('shared-note-input');
+    const sharedNoteSave = document.getElementById('shared-note-save');
+    const sharedNoteStatus = document.getElementById('shared-note-status');
+    let sharedNoteDirty = false;
+    let sharedNoteSaving = false;
+    function readSharedNote(item) {
+        const raw = String(item['内容'] || item.content || '');
+        if (!raw.startsWith(SHARED_NOTE_PREFIX)) return null;
+        try {
+            const data = JSON.parse(raw.slice(SHARED_NOTE_PREFIX.length));
+            return typeof data.text === 'string' ? data : null;
+        } catch (_) { return null; }
+    }
+    function renderSharedNote(list) {
+        if (!sharedNoteInput || sharedNoteDirty || sharedNoteSaving) return;
+        const records = list.filter(item => readSharedNote(item) !== null);
+        records.sort((a, b) => Number(b.id || 0) - Number(a.id || 0) ||
+            parseMemoDate(b['登録日時'] || b['日時'] || b.timestamp) - parseMemoDate(a['登録日時'] || a['日時'] || a.timestamp));
+        sharedNoteInput.value = records.length ? readSharedNote(records[0]).text : '';
+        sharedNoteInput.disabled = false;
+        if (sharedNoteSave) sharedNoteSave.disabled = false;
+        if (sharedNoteStatus) sharedNoteStatus.textContent = '全スタッフに共有されます';
+    }
+    if (sharedNoteInput) sharedNoteInput.addEventListener('input', () => {
+        sharedNoteDirty = true;
+        if (sharedNoteStatus) sharedNoteStatus.textContent = '未保存';
+    });
+    if (sharedNoteSave) sharedNoteSave.addEventListener('click', async () => {
+        if (sharedNoteSaving || !sharedNoteInput || !GAS_API_URL) return;
+        sharedNoteSaving = true;
+        sharedNoteSave.disabled = true;
+        sharedNoteInput.disabled = true;
+        sharedNoteStatus.textContent = '保存中…';
+        try {
+            const result = await fetchStartupJson(GAS_API_URL, {
+                method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ action: 'updateHome',
+                    detail: SHARED_NOTE_PREFIX + JSON.stringify({ text: sharedNoteInput.value }),
+                    category: '通常', passcode: sessionStorage.getItem('arena_passcode') || '' })
+            });
+            if (!result || result.success !== true) throw new Error('保存に失敗しました');
+            sharedNoteDirty = false;
+            sessionStorage.removeItem(HOME_PREVIEW_KEY);
+            sharedNoteStatus.textContent = '保存しました（全スタッフに共有）';
+        } catch (_) {
+            sharedNoteStatus.textContent = '保存できませんでした。入力内容を残しています。再度保存してください。';
+        } finally {
+            sharedNoteSaving = false;
+            sharedNoteSave.disabled = false;
+            sharedNoteInput.disabled = false;
+        }
+    });
+
     function renderMemoList(list) {
+        renderSharedNote(list);
+        list = list.filter(item => readSharedNote(item) === null);
         const now = Date.now();
         const pinned = [];
         const normal = [];
@@ -3628,6 +3686,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (historyListLoader) historyListLoader.style.display = 'none';
+
+        list = list.filter(item => readSharedNote(item) === null);
 
         // カレンダー日付での期間フィルタリング判定
         let filteredList = list;

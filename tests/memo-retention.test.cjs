@@ -6,7 +6,7 @@ const now = Date.parse('2026-09-12T00:30:00+09:00');
 const hour = 60 * 60 * 1000;
 const app = fs.readFileSync('app.js', 'utf8');
 const gas = fs.readFileSync('gas_api_template.js', 'utf8');
-const context = { Date, memoTitleDisplay: {}, memoPinnedTextarea: {}, memoTextarea: {}, memoTime: {} };
+const context = { Date, document: { getElementById: () => null }, memoTitleDisplay: {}, memoPinnedTextarea: {}, memoTextarea: {}, memoTime: {} };
 vm.createContext(context);
 vm.runInContext(app.slice(app.indexOf('    function parseMemoDate'), app.indexOf('    function fitMemoDetailText')), context);
 const gasContext = { SpreadsheetApp: { getActiveSpreadsheet: () => ({}) }, Date };
@@ -38,3 +38,5 @@ assert.equal(context.memoPinnedTextarea.value, 'important');
 context.renderMemoList([]);
 assert.match(context.memoTextarea.value, /ありません/);
 console.log('Memo retention: midnight, 24h/168h boundaries, timestamp formats, future/invalid dates, >5 records, and empty lists passed.');
+
+
