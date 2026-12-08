@@ -534,7 +534,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // Shared note records use the existing authenticated memo API.
     const SHARED_NOTE_PREFIX = '[ARENA_SHARED_NOTE_V1]';
     const sharedNoteInput = document.getElementById('shared-note-input');
-    const sharedNoteSave = document.getElementById('shared-note-save');
     const sharedNoteStatus = document.getElementById('shared-note-status');
     let sharedNoteDirty = false;
     let sharedNoteSaving = false;
@@ -553,38 +552,66 @@ document.addEventListener('DOMContentLoaded', () => {
             parseMemoDate(b['登録日時'] || b['日時'] || b.timestamp) - parseMemoDate(a['登録日時'] || a['日時'] || a.timestamp));
         sharedNoteInput.value = records.length ? readSharedNote(records[0]).text : '';
         sharedNoteInput.disabled = false;
-        if (sharedNoteSave) sharedNoteSave.disabled = false;
         if (sharedNoteStatus) sharedNoteStatus.textContent = '';
     }
-    if (sharedNoteInput) sharedNoteInput.addEventListener('input', () => {
-        sharedNoteDirty = true;
-        if (sharedNoteStatus) sharedNoteStatus.textContent = '未保存';
-    });
-    if (sharedNoteSave) sharedNoteSave.addEventListener('click', async () => {
-        if (sharedNoteSaving || !sharedNoteInput || !GAS_API_URL) return;
+
+    let sharedNoteTimer;
+    let sharedNoteComposing = false;
+    function scheduleSharedNoteSave(delay = 1000) {
+        clearTimeout(sharedNoteTimer);
+        if (sharedNoteDirty && !sharedNoteComposing) {
+            sharedNoteTimer = setTimeout(saveSharedNote, delay);
+        }
+    }
+    async function saveSharedNote() {
+        clearTimeout(sharedNoteTimer);
+        if (!sharedNoteDirty || sharedNoteSaving || sharedNoteComposing || !sharedNoteInput || !GAS_API_URL) return;
         sharedNoteSaving = true;
-        sharedNoteSave.disabled = true;
-        sharedNoteInput.disabled = true;
+        const submitted = sharedNoteInput.value;
         sharedNoteStatus.textContent = '保存中…';
+        let failed = false;
         try {
             const result = await fetchStartupJson(GAS_API_URL, {
                 method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: new URLSearchParams({ action: 'updateHome',
-                    detail: SHARED_NOTE_PREFIX + JSON.stringify({ text: sharedNoteInput.value }),
+                    detail: SHARED_NOTE_PREFIX + JSON.stringify({ text: submitted }),
                     category: '通常', passcode: sessionStorage.getItem('arena_passcode') || '' })
             });
             if (!result || result.success !== true) throw new Error('保存に失敗しました');
-            sharedNoteDirty = false;
+            sharedNoteDirty = sharedNoteInput.value !== submitted;
             sessionStorage.removeItem(HOME_PREVIEW_KEY);
-            sharedNoteStatus.textContent = '保存しました';
+            sharedNoteStatus.textContent = sharedNoteDirty ? '保存待ち…' : '保存しました';
         } catch (_) {
-            sharedNoteStatus.textContent = '保存できませんでした。入力内容を残しています。再度保存してください。';
+            failed = true;
+            sharedNoteStatus.textContent = '保存できませんでした。入力を残して再試行します。';
         } finally {
             sharedNoteSaving = false;
-            sharedNoteSave.disabled = false;
-            sharedNoteInput.disabled = false;
+            if (sharedNoteDirty) scheduleSharedNoteSave(failed ? 10000 : 1000);
         }
-    });
+    }
+    if (sharedNoteInput) {
+        sharedNoteInput.addEventListener('input', () => {
+            sharedNoteDirty = true;
+            sharedNoteStatus.textContent = '保存待ち…';
+            scheduleSharedNoteSave();
+        });
+        sharedNoteInput.addEventListener('compositionstart', () => {
+            sharedNoteComposing = true;
+            clearTimeout(sharedNoteTimer);
+        });
+        sharedNoteInput.addEventListener('compositionend', () => {
+            sharedNoteComposing = false;
+            sharedNoteDirty = true;
+            scheduleSharedNoteSave();
+        });
+        sharedNoteInput.addEventListener('blur', () => { void saveSharedNote(); });
+        window.addEventListener('online', () => { void saveSharedNote(); });
+        window.addEventListener('beforeunload', event => {
+            if (!sharedNoteDirty && !sharedNoteSaving) return;
+            event.preventDefault();
+            event.returnValue = '';
+        });
+    }
 
     function renderMemoList(list) {
         renderSharedNote(list);
